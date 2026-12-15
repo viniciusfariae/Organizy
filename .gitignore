@@ -1,0 +1,48 @@
+# ==============================================================================
+# Organizy — Regras de Segurança e Privacidade do Repositório Git
+# Garante que NENHUM dado financeiro, conta vinculada ou caminho pessoal seja enviado.
+# ==============================================================================
+
+# Dados de usuário, configurações locais e planilhas financeiras (BLOQUEIO ESTRITO)
+config.json
+profile.json
+Banco_de_Dados/
+*.xlsx
+*.xls
+*.xlsm
+*_backup_*.xlsx
+organizy_error.log
+*.log
+*.lnk
+
+# Ambientes virtuais, caches e bytecode Python (evita vazar caminhos locais em .pyc)
+.venv/
+venv/
+env/
+__pycache__/
+*.py[cod]
+*$py.class
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+
+# Artefatos temporários de build / PyInstaller (.spec contém caminhos absolutos locais)
+build/
+dist/
+*.spec
+_smoke_tmp/
+
+# Segredos, variáveis locais e backups de imagens duplicadas
+.env
+.env.*
+imagens/
+
+# Arquivos de sistema / IDEs
+.DS_Store
+Thumbs.db
+desktop.ini
+.vscode/
+.idea/
+
+# Mantém o executável oficial pronto para novos usuários baixarem sem precisar de Python
+!Organizy.exe

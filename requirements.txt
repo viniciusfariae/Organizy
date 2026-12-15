@@ -1,0 +1,8 @@
+# Dependências de Execução (Runtime)
+flask>=3.0.0
+pywebview>=5.3.0
+openpyxl>=3.1.5
+
+# Dependências de Empacotamento e Testes (Dev / Build)
+pyinstaller>=6.10.0
+pytest>=8.0.0

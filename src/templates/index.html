@@ -1,0 +1,1368 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="organizy-token" content="{{ api_token }}" />
+  <title>Organizy</title>
+  <link rel="icon" type="image/png" href="/static/img/logo.png" />
+  <link rel="stylesheet" href="/static/css/styles.css" />
+  <script src="/static/vendor/chart.umd.min.js"></script>
+</head>
+<body>
+  <!-- =====================================================================
+       TELA 1: PAINEL PERSONALIZADO DE INICIALIZAÇÃO (BOAS-VINDAS)
+       ===================================================================== -->
+  <section id="welcome-screen" class="fullscreen-gate hidden">
+    <div class="welcome-card">
+      <div class="welcome-logo-glow">
+        <img src="/static/img/logo.png" alt="Logo Organizy" class="welcome-logo" />
+      </div>
+      <h1 class="welcome-title">Organizy</h1>
+      <p class="welcome-tagline">Uma nova visão de planejamento financeiro pessoal</p>
+      <button id="btn-welcome-start" type="button" class="btn btn-gold btn-lg">
+        Iniciar
+      </button>
+    </div>
+  </section>
+
+  <!-- =====================================================================
+       TELA 2: VERIFICAÇÃO E CONEXÃO DE CONTA MICROSOFT DO APARELHO (SEM PIN)
+       ===================================================================== -->
+  <section id="account-setup-screen" class="fullscreen-gate hidden">
+    <div class="setup-card">
+      <div class="setup-brand-mini">
+        <img src="/static/img/logo.png" alt="Organizy" />
+        <div>
+          <h2>Conta Microsoft (Excel &amp; OneDrive)</h2>
+          <small>Somente contas Microsoft conectadas ao OneDrive deste aparelho podem ser utilizadas</small>
+        </div>
+      </div>
+
+      <div id="ms-excel-status" class="status-pill-bar">Verificando Microsoft Excel...</div>
+
+      <!-- Bloco A: Conta(s) Microsoft Detectadas no OneDrive deste Aparelho -->
+      <div id="ms-detected-box" class="detected-account-box hidden">
+        <div class="detected-label">Conta Microsoft detectada neste aparelho:</div>
+        <div class="detected-info">
+          <div class="avatar-circle" id="ms-detected-avatar">U</div>
+          <div>
+            <strong id="ms-detected-name">Usuário</strong>
+            <div id="ms-detected-email" class="text-muted">email@outlook.com</div>
+            <small id="ms-detected-source" class="text-accent"></small>
+          </div>
+        </div>
+        <p class="setup-question">
+          Deseja continuar com esta conta Microsoft para utilizar o Organizy? Suas planilhas serão salvas automaticamente no OneDrive correspondente.
+        </p>
+        <div class="setup-btn-row">
+          <button type="button" id="btn-continue-detected" class="btn btn-gold">
+            Continuar com esta conta
+          </button>
+          <button type="button" id="btn-choose-other-ms" class="btn btn-secondary">
+            Usar outra conta deste aparelho
+          </button>
+        </div>
+      </div>
+
+      <!-- Bloco B: Outras contas conectadas ao OneDrive neste aparelho ou instrução para conectar -->
+      <div id="ms-device-list-box" class="manual-account-box hidden">
+        <div class="detected-label">Contas Microsoft conectadas ao OneDrive neste aparelho</div>
+        <div id="ms-device-accounts-list" class="linked-accounts-list"></div>
+
+        <div id="ms-none-warning" class="warn-banner hidden">
+          Para entrar ou adicionar outra conta Microsoft, conecte primeiro essa conta ao <strong>OneDrive deste computador</strong>.
+          Assim cada usuário salva suas planilhas exclusivamente no seu próprio OneDrive.
+        </div>
+
+        <div class="flex-gap mt-8">
+          <button type="button" id="btn-open-ms-win-login" class="btn btn-secondary btn-sm">
+            🔑 Conectar conta no OneDrive / Windows
+          </button>
+          <button type="button" id="btn-recheck-ms" class="btn btn-primary btn-sm">
+            🔄 Verificar contas novamente
+          </button>
+          <button type="button" id="btn-back-to-detected" class="btn btn-ghost btn-sm hidden">
+            ← Voltar à conta principal
+          </button>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- =====================================================================
+       APLICATIVO PRINCIPAL ORGANIZY
+       ===================================================================== -->
+  <div id="app-shell" class="app-shell hidden">
+    <!-- Barra Lateral -->
+    <aside class="sidebar">
+      <div class="brand-box">
+        <div class="logo-frame">
+          <img src="/static/img/logo.png" alt="Logo Organizy" />
+        </div>
+        <div class="brand-text">
+          <h1>Organizy</h1>
+          <span class="brand-subtitle">Planejamento Financeiro</span>
+        </div>
+      </div>
+
+      <div class="sidebar-status" title="Salvamento automático local + espelho no OneDrive">
+        <span class="status-dot"></span>
+        <div class="status-info">
+          <strong>Auto-Save &amp; OneDrive</strong>
+          <small id="sidebar-db-name">Planilha ativa</small>
+        </div>
+      </div>
+
+      <nav class="sidebar-nav">
+        <button id="nav-monthly" class="nav-btn active" type="button">
+          <span class="nav-ico">📅</span>
+          <span>Visão Mensal</span>
+        </button>
+        <button id="nav-annual" class="nav-btn" type="button">
+          <span class="nav-ico">📊</span>
+          <span>Visão Anual Consolidada</span>
+        </button>
+        <button id="nav-recurring" class="nav-btn" type="button">
+          <span class="nav-ico">🔁</span>
+          <span>Fixos Mensais</span>
+        </button>
+        <button id="btn-new-tx-side" class="nav-btn nav-btn-primary" type="button">
+          <span class="nav-ico">＋</span>
+          <span>Novo Lançamento</span>
+        </button>
+      </nav>
+
+      <!-- Rodapé da Barra Lateral: Conta Conectada ACIMA de Configurações Gerais -->
+      <div class="sidebar-footer">
+        <button id="btn-open-accounts" class="account-sidebar-card" type="button" title="Gerenciar contas vinculadas, alternar ou adicionar conta">
+          <div class="avatar-circle sm" id="sidebar-account-avatar">U</div>
+          <div class="account-sidebar-info">
+            <strong id="sidebar-account-name">Conta Conectada</strong>
+            <small id="sidebar-account-email">email@outlook.com</small>
+          </div>
+          <span class="account-chevron">⇄</span>
+        </button>
+
+        <button id="btn-open-settings" class="nav-btn nav-btn-outline" type="button">
+          <span class="nav-ico">⚙️</span>
+          <span>Configurações Gerais</span>
+        </button>
+        <div class="backup-badge" id="sidebar-backup-info">Backups automáticos: 0 / 20</div>
+      </div>
+    </aside>
+
+    <!-- Conteúdo Principal -->
+    <main class="main-content">
+      <!-- Barra Superior -->
+      <header class="topbar">
+        <div class="topbar-left">
+          <div class="period-heading">
+            <h2 id="current-period-title">Período Atual</h2>
+            <span id="current-mode-pill" class="mode-pill">Visão Mensal</span>
+          </div>
+
+          <div class="year-switcher">
+            <button id="btn-prev-year" class="icon-btn" title="Ano anterior" type="button">◀</button>
+            <select id="select-year" aria-label="Selecionar ano"></select>
+            <button id="btn-next-year" class="icon-btn" title="Próximo ano" type="button">▶</button>
+            <button id="btn-config-years" class="icon-btn" title="Configurar anos da planilha" type="button">⚙️</button>
+            <button id="btn-toggle-annual" class="btn btn-secondary btn-sm" type="button">
+              📊 Visão Anual Consolidada
+            </button>
+          </div>
+        </div>
+
+        <!-- Canto superior direito: Seletor de Planilhas à esquerda de + Novo Lançamento -->
+        <div class="topbar-actions">
+          <div class="sheet-switcher-wrap">
+            <button id="btn-sheet-switcher" class="btn btn-sheet" type="button" title="Alternar ou criar planilhas">
+              <span class="sheet-ico">📑</span>
+              <span id="active-sheet-label">Planilha</span>
+              <span class="caret">▾</span>
+            </button>
+            <div id="sheet-dropdown" class="sheet-dropdown hidden">
+              <div class="sheet-dropdown-header">Minhas Planilhas</div>
+              <div id="sheet-dropdown-list" class="sheet-dropdown-list"></div>
+              <div class="sheet-dropdown-footer">
+                <button id="btn-dropdown-new-sheet" class="btn btn-primary btn-sm full-width" type="button">
+                  ＋ Nova Planilha
+                </button>
+              </div>
+            </div>
+          </div>
+
+          <button id="btn-new-tx-top" class="btn btn-primary" type="button">
+            ＋ Novo Lançamento
+          </button>
+        </div>
+      </header>
+
+      <!-- Visão Dashboard (Mensal / Anual) -->
+      <div id="dashboard-view" class="view-stack">
+      <!-- Seletor dos 12 Meses -->
+      <section id="months-bar" class="months-bar" aria-label="Navegação de meses"></section>
+
+      <!-- Filtro Dedicado de Cartões + Data de Fechamento + Fatura -->
+      <section class="card-filter-bar">
+        <div class="card-filter-group">
+          <span class="filter-label">💳 Filtro Rápido de Cartões:</span>
+          <div id="card-filter-pills" class="filter-pills"></div>
+        </div>
+        <div class="card-invoice-right">
+          <div id="card-closing-badge" class="card-closing-badge hidden"></div>
+          <div class="card-invoice-highlight">
+            <span class="invoice-label" id="invoice-highlight-label">Todos os Cartões</span>
+            <strong class="invoice-value" id="invoice-highlight-value">R$ 0,00</strong>
+          </div>
+        </div>
+      </section>
+
+      <!-- KPIs Principais: Fluxo e Transporte de Saldo (Rollover) -->
+      <section class="kpi-grid">
+        <article class="kpi-card">
+          <div class="kpi-head">
+            <span>Saldo Anterior Transportado</span>
+            <span class="kpi-icon">↩️</span>
+          </div>
+          <div class="kpi-value" id="kpi-saldo-anterior">R$ 0,00</div>
+          <div class="kpi-sub" id="kpi-saldo-anterior-sub">Vindo do mês anterior</div>
+        </article>
+
+        <article class="kpi-card kpi-income">
+          <div class="kpi-head">
+            <span>Total de Receitas</span>
+            <span class="kpi-icon">📈</span>
+          </div>
+          <div class="kpi-value" id="kpi-receitas">R$ 0,00</div>
+          <div class="kpi-sub" id="kpi-receitas-var">MoM: — | YoY: —</div>
+        </article>
+
+        <article class="kpi-card kpi-expense">
+          <div class="kpi-head">
+            <span>Total de Despesas</span>
+            <span class="kpi-icon">📉</span>
+          </div>
+          <div class="kpi-value" id="kpi-despesas">R$ 0,00</div>
+          <div class="kpi-sub" id="kpi-despesas-var">MoM: — | YoY: —</div>
+        </article>
+
+        <article class="kpi-card">
+          <div class="kpi-head">
+            <span id="kpi-resultado-title">Resultado do Mês</span>
+            <span class="kpi-icon">⚖️</span>
+          </div>
+          <div class="kpi-value" id="kpi-resultado">R$ 0,00</div>
+          <div class="kpi-sub" id="kpi-poupanca">Taxa de Poupança: 0,00%</div>
+        </article>
+
+        <article class="kpi-card kpi-highlight">
+          <div class="kpi-head">
+            <span id="kpi-saldo-final-title">Saldo Final Transportado</span>
+            <span class="kpi-icon">🚀</span>
+          </div>
+          <div class="kpi-value" id="kpi-saldo-final">R$ 0,00</div>
+          <div class="kpi-sub" id="kpi-saldo-final-sub">Segue para o próximo mês</div>
+        </article>
+
+        <article class="kpi-card kpi-card-invoice">
+          <div class="kpi-head">
+            <span id="kpi-card-title">Fatura do Cartão</span>
+            <span class="kpi-icon">💳</span>
+          </div>
+          <div class="kpi-value" id="kpi-card-total">R$ 0,00</div>
+          <div class="kpi-sub" id="kpi-card-breakdown">Bradesco: R$ 0,00 | Nubank: R$ 0,00</div>
+        </article>
+      </section>
+
+      <!-- Saldos por Banco, Dinheiro Físico, Saldo Total e Movimentação entre Contas -->
+      <section class="panel-card bank-accounts-panel">
+        <div class="bank-panel-head">
+          <div class="bank-panel-title-wrap">
+            <div class="panel-title">🏦 Contas Bancárias &amp; Dinheiro Físico</div>
+            <div class="bank-total-chip">
+              <span>Saldo Total:</span>
+              <strong id="bank-total-balance">R$ 0,00</strong>
+            </div>
+            <span id="bank-unassigned-chip" class="bank-unassigned-chip hidden"></span>
+          </div>
+          <div class="bank-panel-actions">
+            <button type="button" id="btn-toggle-transfers-history" class="btn btn-ghost btn-sm hidden">
+              📋 Movimentações (<span id="transfers-period-count">0</span>)
+            </button>
+            <button type="button" id="btn-open-transfer" class="btn btn-secondary btn-sm">
+              ⇄ Movimentar entre Bancos
+            </button>
+          </div>
+        </div>
+
+        <div id="bank-balances-grid" class="bank-balances-grid"></div>
+
+        <div id="transfers-history-box" class="transfers-history-box hidden">
+          <div class="transfers-history-title">Movimentações entre contas no período</div>
+          <div id="transfers-history-list" class="transfers-history-list"></div>
+        </div>
+      </section>
+
+      <!-- Bloco de Análises Matemáticas -->
+      <section class="analytics-grid">
+        <article class="panel-card">
+          <div class="panel-title">Extremos de Despesas do Período</div>
+          <div class="extremes-list">
+            <div class="extreme-item extreme-high">
+              <div class="extreme-badge">🔺 Maior Despesa</div>
+              <div class="extreme-val" id="ext-maior-valor">—</div>
+              <div class="extreme-meta" id="ext-maior-meta">Sem despesas no período</div>
+            </div>
+            <div class="extreme-item extreme-low">
+              <div class="extreme-badge">🔻 Menor Despesa</div>
+              <div class="extreme-val" id="ext-menor-valor">—</div>
+              <div class="extreme-meta" id="ext-menor-meta">Sem despesas no período</div>
+            </div>
+          </div>
+        </article>
+
+        <article class="panel-card">
+          <div class="panel-title">Médias Matemáticas &amp; Projeção</div>
+          <div class="metrics-kv-grid">
+            <div class="metric-kv">
+              <small>Média por Despesa</small>
+              <strong id="avg-expense-tx">R$ 0,00</strong>
+            </div>
+            <div class="metric-kv">
+              <small>Média Mensal de Gastos (Ano)</small>
+              <strong id="avg-expense-month">R$ 0,00</strong>
+            </div>
+            <div class="metric-kv">
+              <small>Média por Receita</small>
+              <strong id="avg-income-tx">R$ 0,00</strong>
+            </div>
+            <div class="metric-kv">
+              <small>Média Mensal Recebimentos</small>
+              <strong id="avg-income-month">R$ 0,00</strong>
+            </div>
+            <div class="metric-kv metric-accent">
+              <small>Gasto Médio Diário</small>
+              <strong id="avg-daily-expense">R$ 0,00</strong>
+            </div>
+            <div class="metric-kv metric-accent">
+              <small id="proj-label">Projeção de Fechamento</small>
+              <strong id="avg-projected-close">R$ 0,00</strong>
+            </div>
+          </div>
+        </article>
+
+        <article class="panel-card">
+          <div class="panel-title">Análise de Pareto (Regra 80/20)</div>
+          <p class="panel-subtitle" id="pareto-summary-text">
+            Categorias que concentram a maior fatia das despesas.
+          </p>
+          <div id="pareto-list" class="pareto-list">
+            <div class="empty-hint">Sem despesas registradas no período.</div>
+          </div>
+        </article>
+      </section>
+
+      <!-- Gráficos Interativos (Chart.js) -->
+      <section class="charts-grid">
+        <article class="panel-card chart-wide">
+          <div class="panel-header-row">
+            <div>
+              <div class="panel-title">Receitas vs. Despesas &amp; Saldo Acumulado</div>
+              <div class="panel-subtitle">Evolução mensal no ano selecionado</div>
+            </div>
+          </div>
+          <div class="chart-wrap">
+            <canvas id="chart-income-expense"></canvas>
+          </div>
+        </article>
+
+        <article class="panel-card">
+          <div class="panel-title">Distribuição por Categoria</div>
+          <div class="panel-subtitle">Despesas do período selecionado</div>
+          <div class="chart-wrap">
+            <canvas id="chart-categories"></canvas>
+          </div>
+        </article>
+
+        <article class="panel-card">
+          <div class="panel-title">Bradesco vs. Nubank vs. Pix/Dinheiro</div>
+          <div class="panel-subtitle">Comparativo por meio de pagamento</div>
+          <div class="chart-wrap">
+            <canvas id="chart-payments"></canvas>
+          </div>
+        </article>
+
+        <article class="panel-card chart-wide">
+          <div class="panel-title">Curva de Pareto 80/20 por Categoria</div>
+          <div class="panel-subtitle">Volume de gasto (R$) e percentual acumulado (%)</div>
+          <div class="chart-wrap">
+            <canvas id="chart-pareto"></canvas>
+          </div>
+        </article>
+      </section>
+
+      <!-- Tabela Consolidada Mensal (Visão Anual) -->
+      <section id="annual-breakdown-section" class="panel-card hidden">
+        <div class="panel-header-row">
+          <div>
+            <div class="panel-title">Demonstrativo Anual com Transporte de Saldo (Rollover)</div>
+            <div class="panel-subtitle">Clique em qualquer mês para abrir o detalhamento mensal</div>
+          </div>
+          <div id="yoy-comparison-badges" class="yoy-badges"></div>
+        </div>
+        <div class="table-responsive">
+          <table class="data-table">
+            <thead>
+              <tr>
+                <th>Mês</th>
+                <th class="num">Saldo Anterior</th>
+                <th class="num">Receitas</th>
+                <th class="num">Despesas</th>
+                <th class="num">Resultado do Mês</th>
+                <th class="num">Saldo Final Transportado</th>
+                <th class="num">Taxa Poupança</th>
+              </tr>
+            </thead>
+            <tbody id="annual-breakdown-tbody"></tbody>
+          </table>
+        </div>
+      </section>
+
+      <!-- Tabela de Lançamentos -->
+      <section class="panel-card">
+        <div class="panel-header-row table-toolbar">
+          <div>
+            <div class="panel-title">Lançamentos do Período</div>
+            <div class="panel-subtitle" id="tx-count-subtitle">0 lançamentos exibidos</div>
+          </div>
+          <div class="table-filters">
+            <input
+              type="search"
+              id="tx-search"
+              class="input-control"
+              placeholder="Buscar descrição ou categoria..."
+            />
+            <select id="tx-sort" class="input-control" aria-label="Ordenar lançamentos">
+              <option value="date_desc">📅 Mais recente → Mais antiga</option>
+              <option value="date_asc">📅 Mais antiga → Mais recente</option>
+              <option value="value_desc">⬆️ Maior valor do mês</option>
+              <option value="value_asc">⬇️ Menor valor do mês</option>
+            </select>
+            <button type="button" id="btn-toggle-tx-filters" class="btn btn-secondary btn-sm">
+              🎛️ Filtros <span id="tx-active-filters-badge" class="filter-count-badge hidden">0</span>
+            </button>
+          </div>
+        </div>
+
+        <!-- Barra de Filtros Avançados (Expansível, sem poluir a tela) -->
+        <div id="tx-advanced-filters" class="tx-filters-drawer hidden">
+          <select id="tx-filter-type" class="input-control" aria-label="Filtrar por tipo">
+            <option value="Todos">Todos os Tipos</option>
+            <option value="Despesa">Somente Despesas</option>
+            <option value="Receita">Somente Receitas</option>
+          </select>
+          <select id="tx-filter-category" class="input-control" aria-label="Filtrar por categoria">
+            <option value="Todos">Todas as Categorias</option>
+          </select>
+          <select id="tx-filter-payment" class="input-control" aria-label="Filtrar por pagamento">
+            <option value="Todos">Todos os Pagamentos</option>
+            <option value="Pix">Pix</option>
+            <option value="Dinheiro">Dinheiro</option>
+            <option value="Cartão">Cartão</option>
+          </select>
+          <select id="tx-filter-bank" class="input-control" aria-label="Filtrar por banco ou conta">
+            <option value="Todos">Todos os Bancos / Contas</option>
+          </select>
+          <select id="tx-filter-status" class="input-control" aria-label="Filtrar por status">
+            <option value="Todos">Todos os Status</option>
+            <option value="Pago/Recebido">Pago/Recebido</option>
+            <option value="Pendente">Pendente</option>
+          </select>
+          <button type="button" id="btn-clear-tx-filters" class="btn btn-ghost btn-sm">
+            Limpar
+          </button>
+        </div>
+
+        <div class="table-responsive">
+          <table class="data-table">
+            <thead>
+              <tr>
+                <th class="sortable-th" data-sort-col="date" title="Clique para alternar entre mais recente e mais antiga">Data <span id="sort-ico-date">↓</span></th>
+                <th>Tipo</th>
+                <th>Categoria</th>
+                <th>Descrição</th>
+                <th>Pagamento</th>
+                <th>Banco / Conta</th>
+                <th class="center">Parcela</th>
+                <th class="center">Status</th>
+                <th class="num sortable-th" data-sort-col="value" title="Clique para alternar entre maior e menor valor">Valor <span id="sort-ico-value"></span></th>
+                <th class="center">Ações</th>
+              </tr>
+            </thead>
+            <tbody id="transactions-tbody"></tbody>
+          </table>
+        </div>
+      </section>
+      </div><!-- /#dashboard-view -->
+
+      <!-- ===================================================================
+           ABA DEDICADA: CUSTOS E RECEITAS FIXAS MENSAIS
+           =================================================================== -->
+      <section id="recurring-view" class="view-stack hidden">
+        <div class="panel-card recurring-hero">
+          <div class="panel-header-row" style="margin-bottom: 0;">
+            <div>
+              <div class="panel-title" style="font-size: 18px;">🔁 Custos e Receitas Fixas Mensais</div>
+              <div class="panel-subtitle" style="margin-bottom: 0;">
+                Cadastre assinaturas, contas fixas, salários ou mesadas. O Organizy repete automaticamente todo mês a partir da data escolhida e permite editar a qualquer momento.
+              </div>
+            </div>
+            <button type="button" id="btn-new-recurring" class="btn btn-gold">
+              ＋ Novo Custo / Receita Fixa
+            </button>
+          </div>
+        </div>
+
+        <div class="recurring-kpi-grid">
+          <article class="kpi-card kpi-income">
+            <div class="kpi-head">
+              <span>Receitas Fixas / Mês</span>
+              <span class="kpi-icon">📈</span>
+            </div>
+            <div class="kpi-value val-positive" id="rec-kpi-income">R$ 0,00</div>
+            <div class="kpi-sub">Somente itens ativos</div>
+          </article>
+          <article class="kpi-card kpi-expense">
+            <div class="kpi-head">
+              <span>Custos Fixos / Mês</span>
+              <span class="kpi-icon">📉</span>
+            </div>
+            <div class="kpi-value val-negative" id="rec-kpi-expense">R$ 0,00</div>
+            <div class="kpi-sub">Assinaturas e despesas recorrentes</div>
+          </article>
+          <article class="kpi-card kpi-highlight">
+            <div class="kpi-head">
+              <span>Balanço Fixo Mensal</span>
+              <span class="kpi-icon">⚖️</span>
+            </div>
+            <div class="kpi-value" id="rec-kpi-balance">R$ 0,00</div>
+            <div class="kpi-sub">Receitas fixas − Custos fixos</div>
+          </article>
+          <article class="kpi-card">
+            <div class="kpi-head">
+              <span>Serviços / Itens Cadastrados</span>
+              <span class="kpi-icon">🔁</span>
+            </div>
+            <div class="kpi-value" id="rec-kpi-count">0</div>
+            <div class="kpi-sub" id="rec-kpi-count-sub">0 ativos</div>
+          </article>
+        </div>
+
+        <section class="panel-card">
+          <div class="panel-header-row table-toolbar">
+            <div class="filter-pills" id="rec-filter-pills">
+              <button type="button" class="filter-pill active" data-rec-filter="Todos">Todos</button>
+              <button type="button" class="filter-pill" data-rec-filter="Despesa">Custos Fixos</button>
+              <button type="button" class="filter-pill" data-rec-filter="Receita">Receitas Fixas</button>
+              <button type="button" class="filter-pill" data-rec-filter="Pausados">Pausados</button>
+            </div>
+            <input
+              type="search"
+              id="rec-search"
+              class="input-control"
+              placeholder="Buscar assinatura, serviço ou banco..."
+            />
+          </div>
+
+          <div id="recurring-list" class="recurring-list">
+            <div class="empty-hint">
+              Nenhum custo ou receita fixa cadastrado ainda. Clique em <strong>"+ Novo Custo / Receita Fixa"</strong> para começar.
+            </div>
+          </div>
+        </section>
+      </section>
+    </main>
+  </div>
+
+  <!-- =====================================================================
+       MODAL CENTRAL: PRIMEIRA PLANILHA / NOVA PLANILHA (MÁX. 25 CHARS)
+       ===================================================================== -->
+  <div id="modal-new-sheet" class="modal-backdrop hidden" role="dialog" aria-modal="true">
+    <div class="modal-box modal-md">
+      <div class="modal-header">
+        <h3 id="modal-new-sheet-title">📑 Criar Planilha de Controle de Gastos</h3>
+        <button id="btn-close-new-sheet" class="modal-close" data-close-modal="modal-new-sheet" type="button">✕</button>
+      </div>
+      <form id="form-new-sheet" class="modal-body">
+        <p id="new-sheet-subtitle" class="field-hint">
+          Escolha o nome da sua planilha e o mês/ano inicial. Ela será salva localmente e espelhada automaticamente no seu OneDrive.
+        </p>
+
+        <div class="form-field">
+          <div class="label-counter-row">
+            <label for="new-sheet-name">Nome da Planilha *</label>
+            <small id="sheet-name-counter" class="char-counter">0 / 25</small>
+          </div>
+          <input
+            type="text"
+            id="new-sheet-name"
+            maxlength="25"
+            placeholder="Ex.: Gastos Pessoais"
+            autocomplete="off"
+            required
+          />
+          <small id="sheet-name-validation" class="field-hint">
+            Máximo 25 caracteres. Apenas letras, números, espaços, hífen (-) e underline (_).
+          </small>
+        </div>
+
+        <div class="form-grid-2">
+          <div class="form-field">
+            <label for="new-sheet-start-month">Mês inicial *</label>
+            <select id="new-sheet-start-month" required>
+              <option value="1">Janeiro</option>
+              <option value="2">Fevereiro</option>
+              <option value="3">Março</option>
+              <option value="4">Abril</option>
+              <option value="5">Maio</option>
+              <option value="6">Junho</option>
+              <option value="7">Julho</option>
+              <option value="8">Agosto</option>
+              <option value="9">Setembro</option>
+              <option value="10">Outubro</option>
+              <option value="11">Novembro</option>
+              <option value="12">Dezembro</option>
+            </select>
+          </div>
+          <div class="form-field">
+            <label for="new-sheet-start-year">Ano inicial *</label>
+            <input
+              type="number"
+              id="new-sheet-start-year"
+              min="1990"
+              max="2150"
+              required
+            />
+          </div>
+        </div>
+
+        <div id="new-sheet-date-hint" class="info-banner"></div>
+
+        <div class="modal-footer">
+          <button type="button" id="btn-first-sheet-import" class="btn btn-ghost btn-sm hidden">
+            📂 Sincronizar .xlsx existente
+          </button>
+          <button type="button" id="btn-cancel-new-sheet" class="btn btn-ghost" data-close-modal="modal-new-sheet">
+            Cancelar
+          </button>
+          <button type="submit" id="btn-submit-new-sheet" class="btn btn-gold">
+            Criar Planilha
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- =====================================================================
+       MODAL: CONFIGURAR ANOS DA PLANILHA
+       ===================================================================== -->
+  <div id="modal-years" class="modal-backdrop hidden" role="dialog" aria-modal="true">
+    <div class="modal-box modal-md">
+      <div class="modal-header">
+        <h3>📆 Configurar Anos da Planilha</h3>
+        <button class="modal-close" data-close-modal="modal-years" type="button">✕</button>
+      </div>
+      <div class="modal-body">
+        <p class="field-hint">
+          Adicione qualquer ano específico (sem limite), selecione um ano para visualizar ou remova anos que não precisa mais.
+        </p>
+
+        <form id="form-add-specific-year" class="inline-add-row">
+          <input
+            type="number"
+            id="input-specific-year"
+            min="1990"
+            max="2150"
+            placeholder="Digite o ano (ex.: 2025, 2033, 2040)"
+            required
+          />
+          <button type="submit" class="btn btn-primary btn-sm">＋ Adicionar Ano</button>
+        </form>
+
+        <div id="years-config-list" class="years-config-list"></div>
+
+        <div class="modal-footer">
+          <button type="button" class="btn btn-ghost" data-close-modal="modal-years">Fechar</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL DE ALERTA: CONFIRMAR REMOÇÃO DE ANO -->
+  <div id="modal-confirm-remove-year" class="modal-backdrop hidden" role="dialog" aria-modal="true">
+    <div class="modal-box modal-sm">
+      <div class="modal-header modal-header-danger">
+        <h3>⚠️ Atenção: Remover Ano</h3>
+        <button class="modal-close" data-close-modal="modal-confirm-remove-year" type="button">✕</button>
+      </div>
+      <div class="modal-body">
+        <p id="remove-year-warning-text"></p>
+        <div class="warn-banner">
+          Um backup automático será criado antes da remoção, mas os lançamentos deste ano sairão da planilha e os saldos serão recalculados.
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-ghost" data-close-modal="modal-confirm-remove-year">Cancelar</button>
+          <button type="button" id="btn-confirm-remove-year" class="btn btn-danger">Sim, remover ano</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL DE ALERTA: CONFIRMAR EXCLUSÃO DE PLANILHA SECUNDÁRIA -->
+  <div id="modal-confirm-delete-sheet" class="modal-backdrop hidden" role="dialog" aria-modal="true">
+    <div class="modal-box modal-sm">
+      <div class="modal-header modal-header-danger">
+        <h3>⚠️ Excluir Planilha</h3>
+        <button class="modal-close" data-close-modal="modal-confirm-delete-sheet" type="button">✕</button>
+      </div>
+      <div class="modal-body">
+        <p id="delete-sheet-warning-text"></p>
+        <div class="warn-banner">
+          Um backup de segurança final será salvo automaticamente na pasta de backups antes de remover a planilha.
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-ghost" data-close-modal="modal-confirm-delete-sheet">Cancelar</button>
+          <button type="button" id="btn-confirm-delete-sheet" class="btn btn-danger">Sim, excluir planilha</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL DE CONFIRMAÇÃO: RESTAURAR BACKUP -->
+  <div id="modal-confirm-restore-backup" class="modal-backdrop hidden" role="dialog" aria-modal="true">
+    <div class="modal-box modal-sm">
+      <div class="modal-header modal-header-warn">
+        <h3>🛡️ Restaurar Backup</h3>
+        <button class="modal-close" data-close-modal="modal-confirm-restore-backup" type="button">✕</button>
+      </div>
+      <div class="modal-body">
+        <p id="restore-backup-warning-text"></p>
+        <div class="info-banner">
+          Antes de restaurar, o Organizy salvará automaticamente um backup do estado atual da sua planilha.
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-ghost" data-close-modal="modal-confirm-restore-backup">Cancelar</button>
+          <button type="button" id="btn-confirm-restore-backup" class="btn btn-primary">Restaurar agora</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- =====================================================================
+       MODAL: GESTÃO DE CONTAS MICROSOFT VINCULADAS (SEM PIN, APENAS DO APARELHO)
+       ===================================================================== -->
+  <div id="modal-accounts" class="modal-backdrop hidden" role="dialog" aria-modal="true">
+    <div class="modal-box modal-lg">
+      <div class="modal-header">
+        <h3>👤 Contas Microsoft Vinculadas</h3>
+        <button class="modal-close" data-close-modal="modal-accounts" type="button">✕</button>
+      </div>
+      <div class="modal-body">
+        <div class="info-banner">
+          Cada conta Microsoft salva suas planilhas exclusivamente no seu próprio OneDrive (<code>OneDrive\Organizy</code>)
+          e em sua pasta isolada em <code>Banco_de_Dados\usuarios\</code>.
+        </div>
+
+        <div id="linked-accounts-list" class="linked-accounts-list"></div>
+
+        <!-- Painel para Adicionar Outra Conta conectada no OneDrive deste aparelho -->
+        <div id="add-another-account-section" class="add-account-box hidden">
+          <div class="settings-card-title">＋ Adicionar Outra Conta Microsoft deste Aparelho</div>
+          <div id="available-device-accounts-list" class="linked-accounts-list"></div>
+          <div id="no-other-device-account-msg" class="warn-banner hidden">
+            Nenhuma outra conta Microsoft conectada ao OneDrive foi encontrada neste computador.
+            Conecte a outra conta no OneDrive do Windows primeiro e clique em <strong>Verificar novamente</strong>.
+          </div>
+          <div class="flex-gap mt-8">
+            <button type="button" id="btn-modal-open-ms-login" class="btn btn-secondary btn-sm">
+              🔑 Conectar conta no OneDrive / Windows
+            </button>
+            <button type="button" id="btn-modal-recheck-accounts" class="btn btn-primary btn-sm">
+              🔄 Verificar novamente
+            </button>
+            <button type="button" id="btn-cancel-add-account" class="btn btn-ghost btn-sm">Fechar</button>
+          </div>
+        </div>
+
+        <div class="modal-footer">
+          <button type="button" id="btn-toggle-add-account" class="btn btn-secondary">
+            ＋ Adicionar outra conta
+          </button>
+          <button type="button" id="btn-signout-account" class="btn btn-ghost">
+            Sair para tela inicial
+          </button>
+          <button type="button" class="btn btn-primary" data-close-modal="modal-accounts">Fechar</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL: REMOVER CONTA (2 OPÇÕES + DIGITAR "confirmar" PARA APAGAR DADOS VINCULADOS) -->
+  <div id="modal-remove-account" class="modal-backdrop hidden" role="dialog" aria-modal="true">
+    <div class="modal-box modal-md">
+      <div class="modal-header modal-header-danger">
+        <h3>⚠️ Remover Conta</h3>
+        <button class="modal-close" data-close-modal="modal-remove-account" type="button">✕</button>
+      </div>
+      <div class="modal-body">
+        <p id="remove-account-summary"></p>
+
+        <div class="scope-box">
+          <label class="radio-row">
+            <input type="radio" name="remove-account-mode" value="account_only" checked />
+            <span>
+              <strong>Somente remover a conta</strong><br />
+              <small class="field-hint">
+                Apaga o vínculo e os arquivos locais do aplicativo, mas <strong>mantém suas planilhas e backups preservados na pasta Organizy do seu OneDrive</strong>.
+              </small>
+            </span>
+          </label>
+          <label class="radio-row">
+            <input type="radio" name="remove-account-mode" value="account_and_data" />
+            <span>
+              <strong>Remover a conta e apagar todos os dados vinculados</strong><br />
+              <small class="field-hint">
+                Apaga permanentemente o vínculo, os arquivos locais <strong>e todas as planilhas e backups salvos na pasta Organizy do seu OneDrive</strong>.
+              </small>
+            </span>
+          </label>
+        </div>
+
+        <div id="remove-only-info" class="info-banner">
+          ☁️ Seus dados e backups continuarão salvos com segurança no seu OneDrive. Caso reconecte esta conta futuramente, o Organizy os recuperará automaticamente.
+        </div>
+
+        <div id="remove-all-confirm-box" class="danger-confirm-box hidden">
+          <div class="warn-banner">
+            Esta ação apagará permanentemente todas as planilhas e backups desta conta, inclusive no OneDrive.
+          </div>
+          <div class="form-field mt-8">
+            <label for="remove-account-confirm-input">Digite <strong>confirmar</strong> para liberar a exclusão total:</label>
+            <input
+              type="text"
+              id="remove-account-confirm-input"
+              placeholder='Digite "confirmar"'
+              autocomplete="off"
+            />
+          </div>
+        </div>
+
+        <div class="modal-footer">
+          <button type="button" class="btn btn-ghost" data-close-modal="modal-remove-account">Cancelar</button>
+          <button type="button" id="btn-confirm-remove-account" class="btn btn-danger">
+            Somente remover conta
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- =====================================================================
+       MODAL: NOVO / EDITAR LANÇAMENTO
+       ===================================================================== -->
+  <div id="modal-transaction" class="modal-backdrop hidden" role="dialog" aria-modal="true">
+    <div class="modal-box modal-lg">
+      <div class="modal-header">
+        <h3 id="modal-tx-title">Novo Lançamento</h3>
+        <button class="modal-close" data-close-modal="modal-transaction" type="button">✕</button>
+      </div>
+      <form id="form-transaction" class="modal-body">
+        <input type="hidden" id="tx-id" />
+        <input type="hidden" id="tx-group-id" />
+
+        <div id="draft-banner" class="draft-banner hidden">
+          <span>📝 Rascunho recuperado automaticamente da última sessão.</span>
+          <button type="button" id="btn-clear-draft" class="btn btn-ghost btn-sm">Limpar</button>
+        </div>
+
+        <div class="type-toggle-row">
+          <button type="button" class="type-pill active-expense" data-tx-type="Despesa">📉 Despesa</button>
+          <button type="button" class="type-pill" data-tx-type="Receita">📈 Receita</button>
+          <input type="hidden" id="tx-tipo" value="Despesa" />
+        </div>
+
+        <div class="form-grid-2">
+          <div class="form-field">
+            <label for="tx-data">Data *</label>
+            <input type="date" id="tx-data" required />
+          </div>
+          <div class="form-field">
+            <label for="tx-valor">Valor (R$) *</label>
+            <input type="number" id="tx-valor" step="0.01" min="0.01" placeholder="0,00" required />
+          </div>
+        </div>
+
+        <div class="form-grid-2">
+          <div class="form-field">
+            <label for="tx-categoria">Categoria *</label>
+            <div class="inline-add-row">
+              <select id="tx-categoria" required></select>
+              <button type="button" id="btn-quick-add-cat" class="btn btn-secondary btn-sm" title="Nova categoria">＋</button>
+            </div>
+          </div>
+          <div class="form-field">
+            <label for="tx-status">Status *</label>
+            <select id="tx-status" required>
+              <option value="Pago/Recebido">Pago/Recebido</option>
+              <option value="Pendente">Pendente</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="form-field">
+          <label for="tx-descricao">Descrição *</label>
+          <input type="text" id="tx-descricao" maxlength="140" placeholder="Ex.: Supermercado, Mesada, Salário..." required />
+        </div>
+
+        <div class="form-grid-2">
+          <div class="form-field">
+            <label for="tx-forma-pagamento">Forma de Pagamento *</label>
+            <select id="tx-forma-pagamento" required>
+              <option value="Pix">Pix</option>
+              <option value="Dinheiro">Dinheiro</option>
+              <option value="Cartão">Cartão</option>
+            </select>
+          </div>
+
+          <div class="form-field" id="field-banco-cartao">
+            <label id="tx-bank-label" for="tx-banco-cartao">Banco / Conta</label>
+            <div class="inline-add-row">
+              <select id="tx-banco-cartao"></select>
+              <button type="button" id="btn-quick-add-bank" class="btn btn-secondary btn-sm" title="Adicionar banco/cartão">＋</button>
+            </div>
+          </div>
+        </div>
+
+        <div id="installment-section" class="installment-box hidden">
+          <label class="checkbox-row">
+            <input type="checkbox" id="tx-parcelado" />
+            <span><strong>Compra Parcelada?</strong> (gera automaticamente as parcelas nos meses seguintes)</span>
+          </label>
+
+          <div id="installment-details" class="installment-details hidden">
+            <div class="form-grid-2">
+              <div class="form-field">
+                <label for="tx-num-parcelas">Número de Parcelas (2x a 48x)</label>
+                <input type="number" id="tx-num-parcelas" min="2" max="48" value="2" />
+              </div>
+              <div class="form-field">
+                <label for="tx-modo-valor">O valor digitado acima é:</label>
+                <select id="tx-modo-valor">
+                  <option value="total">Valor Total da Compra (dividir por N)</option>
+                  <option value="parcela">Valor de Cada Parcela</option>
+                </select>
+              </div>
+            </div>
+            <div id="installment-preview" class="installment-preview"></div>
+          </div>
+        </div>
+
+        <div id="edit-scope-box" class="scope-box hidden">
+          <div class="scope-title">Este lançamento faz parte de uma compra parcelada:</div>
+          <label class="radio-row">
+            <input type="radio" name="edit-scope" value="single" checked />
+            <span>Alterar <strong>somente esta parcela</strong></span>
+          </label>
+          <label class="radio-row">
+            <input type="radio" name="edit-scope" value="future" />
+            <span>Alterar <strong>esta e todas as parcelas futuras</strong> deste grupo</span>
+          </label>
+        </div>
+
+        <div class="modal-footer">
+          <button type="button" class="btn btn-ghost" data-close-modal="modal-transaction">Cancelar</button>
+          <button type="submit" id="btn-save-tx" class="btn btn-primary">Salvar Lançamento</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- MODAL: Confirmar Exclusão de Lançamento -->
+  <div id="modal-delete" class="modal-backdrop hidden" role="dialog" aria-modal="true">
+    <div class="modal-box modal-sm">
+      <div class="modal-header">
+        <h3>Excluir Lançamento</h3>
+        <button class="modal-close" data-close-modal="modal-delete" type="button">✕</button>
+      </div>
+      <div class="modal-body">
+        <p id="delete-summary-text">Deseja excluir este lançamento?</p>
+        <div id="delete-scope-box" class="scope-box hidden">
+          <label class="radio-row">
+            <input type="radio" name="delete-scope" value="single" checked />
+            <span>Excluir <strong>somente esta parcela</strong></span>
+          </label>
+          <label class="radio-row">
+            <input type="radio" name="delete-scope" value="future" />
+            <span>Excluir <strong>esta e todas as parcelas futuras</strong></span>
+          </label>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-ghost" data-close-modal="modal-delete">Cancelar</button>
+          <button type="button" id="btn-confirm-delete" class="btn btn-danger">Excluir</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- =====================================================================
+       MODAL: CONFIGURAÇÕES GERAIS (SEM PASTA IMAGENS!)
+       ===================================================================== -->
+  <div id="modal-settings" class="modal-backdrop hidden" role="dialog" aria-modal="true">
+    <div class="modal-box modal-xl">
+      <div class="modal-header">
+        <h3>⚙️ Configurações Gerais</h3>
+        <button class="modal-close" data-close-modal="modal-settings" type="button">✕</button>
+      </div>
+      <div class="modal-body">
+        <div class="info-banner">
+          O <strong>Organizy</strong> salva cada modificação <strong>imediatamente em disco</strong> (gravação atômica com
+          <code>fsync</code>), mantém backups rotativos e espelha suas planilhas na pasta <strong>Organizy</strong> do seu OneDrive.
+        </div>
+
+        <!-- Pasta Banco de Dados Local -->
+        <div class="form-field">
+          <label for="cfg-database-dir">Pasta Banco de Dados Local (separada por usuário)</label>
+          <div class="folder-picker-row">
+            <input type="text" id="cfg-database-dir" />
+            <button type="button" id="btn-pick-db-dir" class="btn btn-secondary">📁 Selecionar Pasta</button>
+            <button type="button" id="btn-open-db-dir" class="btn btn-ghost" title="Abrir pasta do usuário">Abrir</button>
+          </div>
+          <small class="field-hint" id="cfg-excel-fullpath"></small>
+        </div>
+
+        <!-- Sincronizar Planilha Existente (abaixo de Banco de Dados) -->
+        <div class="sync-excel-box">
+          <div class="sync-excel-head">
+            <strong>🔄 Sincronizar Planilha Existente (.xlsx)</strong>
+            <p class="field-hint">
+              Traga uma planilha Excel de outro computador para a sua conta. O Organizy reconhece automaticamente lançamentos,
+              cartões, categorias, ajusta meses anteriores e espelha no seu OneDrive.
+            </p>
+          </div>
+          <div class="folder-picker-row">
+            <input
+              type="text"
+              id="cfg-sync-excel-path"
+              placeholder="Caminho do arquivo .xlsx existente ou clique em Sincronizar Planilha..."
+            />
+            <button type="button" id="btn-pick-sync-excel" class="btn btn-primary btn-sm">
+              📂 Sincronizar Planilha
+            </button>
+          </div>
+        </div>
+
+        <!-- Pasta OneDrive do Usuário (vinculada exclusivamente à conta Microsoft) -->
+        <div class="form-field">
+          <label for="cfg-onedrive-root">☁️ Pasta OneDrive Pessoal (exclusiva desta conta)</label>
+          <div class="folder-picker-row">
+            <input type="text" id="cfg-onedrive-root" readonly />
+            <button type="button" id="btn-open-od-dir" class="btn btn-secondary" title="Abrir pasta Organizy no OneDrive">Abrir OneDrive</button>
+          </div>
+          <small class="field-hint" id="cfg-onedrive-fullpath"></small>
+        </div>
+
+        <div class="settings-split">
+          <!-- Cartões Cadastrados + Dia de Fechamento -->
+          <div class="settings-card">
+            <div class="settings-card-title">💳 Cartões Cadastrados &amp; Dia de Fechamento</div>
+            <div id="settings-banks-list" class="banks-config-list"></div>
+            <div class="add-bank-row mt-8">
+              <input type="text" id="new-bank-input" maxlength="40" placeholder="Novo cartão (ex.: Itaú, Inter...)" />
+              <input
+                type="number"
+                id="new-bank-closing-input"
+                min="1"
+                max="31"
+                placeholder="Fecha dia"
+                title="Dia do mês em que a fatura fecha (1 a 31)"
+              />
+              <button type="button" id="btn-add-bank" class="btn btn-secondary btn-sm">Adicionar</button>
+            </div>
+          </div>
+
+          <!-- Backups Rotativos -->
+          <div class="settings-card">
+            <div class="settings-card-title">🛡️ Backups Rotativos (Últimos 20)</div>
+            <div id="settings-backups-list" class="backups-list"></div>
+            <div class="mt-8 flex-gap">
+              <button type="button" id="btn-open-backups-dir" class="btn btn-ghost btn-sm">Abrir Pasta Backups</button>
+              <button type="button" id="btn-open-excel-file" class="btn btn-ghost btn-sm">Visualizar Excel</button>
+            </div>
+          </div>
+        </div>
+
+        <div class="modal-footer">
+          <button type="button" class="btn btn-ghost" data-close-modal="modal-settings">Fechar</button>
+          <button type="button" id="btn-save-settings" class="btn btn-primary">Salvar Configurações</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL: Aviso & Solução Automática de Arquivo em Uso / Excel Aberto -->
+  <div id="modal-excel-locked" class="modal-backdrop hidden" role="dialog" aria-modal="true">
+    <div class="modal-box modal-md">
+      <div class="modal-header modal-header-warn">
+        <h3>⚠️ Planilha ou Pasta em Uso</h3>
+        <button class="modal-close" data-close-modal="modal-excel-locked" type="button">✕</button>
+      </div>
+      <div class="modal-body">
+        <p id="excel-locked-message">
+          O arquivo Excel está em uso no momento. Você pode pedir ao Organizy para fechar a planilha no Excel e repetir automaticamente a operação.
+        </p>
+        <div id="excel-locked-hint" class="info-banner">
+          O Organizy tentará fechar primeiro apenas as planilhas dele no Excel (preservando suas outras planilhas abertas) e, se o Excel continuar travado, finalizará a tarefa do Excel automaticamente.
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-ghost" data-close-modal="modal-excel-locked">Cancelar</button>
+          <button type="button" id="btn-retry-only-lock" class="btn btn-secondary">
+            🔄 Tentar Novamente
+          </button>
+          <button type="button" id="btn-resolve-excel-lock" class="btn btn-gold">
+            🛠️ Fechar Excel e Tentar Novamente
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL: Movimentação de Dinheiro entre Bancos / Físico -->
+  <div id="modal-transfer" class="modal-backdrop hidden" role="dialog" aria-modal="true">
+    <div class="modal-box modal-transfer">
+      <div class="modal-header">
+        <h3>⇄ Movimentar Dinheiro entre Bancos</h3>
+        <button class="modal-close" data-close-modal="modal-transfer" type="button">✕</button>
+      </div>
+      <form id="form-transfer" class="modal-body">
+        <div class="info-banner">
+          Transfira valores entre seus bancos ou para/de dinheiro <strong>Físico</strong> (saque ou depósito). O saldo total permanece igual, sem alterar receitas ou despesas.
+        </div>
+
+        <div class="transfer-accounts-row">
+          <div class="form-field">
+            <label for="transfer-origem">De (Origem) *</label>
+            <select id="transfer-origem" required></select>
+          </div>
+          <button type="button" id="btn-swap-transfer" class="icon-btn transfer-swap-btn" title="Inverter origem e destino">⇄</button>
+          <div class="form-field">
+            <label for="transfer-destino">Para (Destino) *</label>
+            <select id="transfer-destino" required></select>
+          </div>
+        </div>
+
+        <div class="form-grid-2">
+          <div class="form-field">
+            <label for="transfer-valor">Valor (R$) *</label>
+            <input type="number" id="transfer-valor" step="0.01" min="0.01" placeholder="0,00" required />
+          </div>
+          <div class="form-field">
+            <label for="transfer-data">Data *</label>
+            <input type="date" id="transfer-data" required />
+          </div>
+        </div>
+
+        <div class="form-field">
+          <label for="transfer-descricao">Descrição (opcional)</label>
+          <input type="text" id="transfer-descricao" maxlength="140" placeholder="Ex.: Reserva Nubank, Saque caixa eletrônico..." />
+        </div>
+
+        <div class="modal-footer">
+          <button type="button" class="btn btn-ghost" data-close-modal="modal-transfer">Cancelar</button>
+          <button type="submit" id="btn-save-transfer" class="btn btn-gold">Confirmar Movimentação</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- MODAL: Novo / Editar Custo ou Receita Fixa Mensal -->
+  <div id="modal-recurring" class="modal-backdrop hidden" role="dialog" aria-modal="true">
+    <div class="modal-box modal-lg">
+      <div class="modal-header">
+        <h3 id="modal-rec-title">🔁 Novo Custo / Receita Fixa Mensal</h3>
+        <button class="modal-close" data-close-modal="modal-recurring" type="button">✕</button>
+      </div>
+      <form id="form-recurring" class="modal-body">
+        <input type="hidden" id="rec-id" />
+
+        <div class="type-toggle-row">
+          <button type="button" class="type-pill active-expense" data-rec-type="Despesa">📉 Custo Fixo (Despesa)</button>
+          <button type="button" class="type-pill" data-rec-type="Receita">📈 Receita Fixa (Receita)</button>
+          <input type="hidden" id="rec-tipo" value="Despesa" />
+        </div>
+
+        <div class="form-grid-2">
+          <div class="form-field">
+            <label for="rec-titulo">Nome do Serviço / Receita *</label>
+            <input type="text" id="rec-titulo" maxlength="100" placeholder="Ex.: Spotify, Academia, Salário..." required />
+          </div>
+          <div class="form-field">
+            <label for="rec-valor">Valor Mensal (R$) *</label>
+            <input type="number" id="rec-valor" step="0.01" min="0.01" placeholder="0,00" required />
+          </div>
+        </div>
+
+        <div class="form-grid-2">
+          <div class="form-field">
+            <label for="rec-categoria">Categoria *</label>
+            <div class="inline-add-row">
+              <select id="rec-categoria" required></select>
+              <button type="button" id="btn-rec-quick-add-cat" class="btn btn-secondary btn-sm" title="Nova categoria">＋</button>
+            </div>
+          </div>
+          <div class="form-field">
+            <label for="rec-data-inicio">Data de Início *</label>
+            <input type="date" id="rec-data-inicio" required />
+          </div>
+        </div>
+
+        <div class="form-grid-2">
+          <div class="form-field">
+            <label for="rec-forma-pagamento">Forma de Pagamento *</label>
+            <select id="rec-forma-pagamento" required>
+              <option value="Pix">Pix</option>
+              <option value="Dinheiro">Dinheiro</option>
+              <option value="Cartão">Cartão</option>
+            </select>
+          </div>
+          <div class="form-field">
+            <label for="rec-banco-cartao">Banco / Conta *</label>
+            <div class="inline-add-row">
+              <select id="rec-banco-cartao" required></select>
+              <button type="button" id="btn-rec-quick-add-bank" class="btn btn-secondary btn-sm" title="Adicionar banco">＋</button>
+            </div>
+          </div>
+        </div>
+
+        <div class="form-grid-2">
+          <div class="form-field">
+            <label for="rec-status-padrao">Status padrão mensal *</label>
+            <select id="rec-status-padrao" required>
+              <option value="Pendente">Pendente</option>
+              <option value="Pago/Recebido">Pago/Recebido</option>
+            </select>
+          </div>
+          <div class="form-field">
+            <label for="rec-descricao">Breve Descrição (opcional)</label>
+            <input type="text" id="rec-descricao" maxlength="160" placeholder="Opcional — ex.: Plano Duo, Empresa X..." />
+          </div>
+        </div>
+
+        <div id="rec-schedule-preview" class="rec-schedule-preview">
+          🔁 Repetição automática mensal a partir da data selecionada.
+        </div>
+
+        <div id="rec-edit-scope-box" class="scope-box hidden">
+          <div class="scope-title">Aplicar alterações desta edição em:</div>
+          <label class="radio-row">
+            <input type="radio" name="rec-edit-scope" value="from_current" checked />
+            <span><strong>A partir do mês atual em diante</strong> (preserva meses anteriores)</span>
+          </label>
+          <label class="radio-row">
+            <input type="radio" name="rec-edit-scope" value="all" />
+            <span><strong>Todos os meses</strong> gerados por este item fixo</span>
+          </label>
+        </div>
+
+        <div class="modal-footer">
+          <button type="button" class="btn btn-ghost" data-close-modal="modal-recurring">Cancelar</button>
+          <button type="submit" id="btn-save-recurring" class="btn btn-gold">Salvar Item Fixo</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- MODAL: Confirmar Exclusão de Item Fixo -->
+  <div id="modal-delete-recurring" class="modal-backdrop hidden" role="dialog" aria-modal="true">
+    <div class="modal-box modal-sm">
+      <div class="modal-header modal-header-danger">
+        <h3>🗑️ Excluir Item Fixo Mensal</h3>
+        <button class="modal-close" data-close-modal="modal-delete-recurring" type="button">✕</button>
+      </div>
+      <div class="modal-body">
+        <p id="delete-rec-summary-text"></p>
+        <div class="scope-box">
+          <label class="radio-row">
+            <input type="radio" name="delete-rec-scope" value="future" checked />
+            <span>Remover regra e lançamentos <strong>do mês atual em diante</strong> (mantém histórico passado)</span>
+          </label>
+          <label class="radio-row">
+            <input type="radio" name="delete-rec-scope" value="all" />
+            <span>Remover regra e <strong>todos os lançamentos</strong> gerados por ela</span>
+          </label>
+          <label class="radio-row">
+            <input type="radio" name="delete-rec-scope" value="none" />
+            <span>Remover <strong>somente a regra</strong> (mantém todos os lançamentos já criados)</span>
+          </label>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-ghost" data-close-modal="modal-delete-recurring">Cancelar</button>
+          <button type="button" id="btn-confirm-delete-recurring" class="btn btn-danger">Excluir</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL: Confirmar Exclusão de Cartão -->
+  <div id="modal-delete-bank" class="modal-backdrop hidden" role="dialog" aria-modal="true">
+    <div class="modal-box modal-sm">
+      <div class="modal-header modal-header-danger">
+        <h3>🗑️ Excluir Cartão</h3>
+        <button class="modal-close" data-close-modal="modal-delete-bank" type="button">✕</button>
+      </div>
+      <div class="modal-body">
+        <p id="delete-bank-summary-text"></p>
+        <div id="delete-bank-usage-box" class="scope-box hidden"></div>
+        <p class="field-hint">
+          Os lançamentos, transferências e custos fixos já registrados nas suas planilhas serão mantidos intactos.
+        </p>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-ghost" data-close-modal="modal-delete-bank">Cancelar</button>
+          <button type="button" id="btn-confirm-delete-bank" class="btn btn-danger">Excluir Cartão</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL: Adição Rápida (Categoria / Banco) -->
+  <div id="modal-quick-add" class="modal-backdrop hidden" role="dialog" aria-modal="true">
+    <div class="modal-box modal-sm">
+      <div class="modal-header">
+        <h3 id="quick-add-title">Adicionar Item</h3>
+        <button class="modal-close" data-close-modal="modal-quick-add" type="button">✕</button>
+      </div>
+      <form id="form-quick-add" class="modal-body">
+        <div class="form-field">
+          <label id="quick-add-label" for="quick-add-input">Nome</label>
+          <input type="text" id="quick-add-input" maxlength="60" required />
+        </div>
+        <div class="form-field hidden" id="quick-add-closing-field">
+          <label for="quick-add-closing-input">Dia de Fechamento da Fatura (1 a 31 — opcional)</label>
+          <input type="number" id="quick-add-closing-input" min="1" max="31" placeholder="Ex.: 10" />
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-ghost" data-close-modal="modal-quick-add">Cancelar</button>
+          <button type="submit" class="btn btn-primary">Salvar</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Toast de Notificações -->
+  <div id="toast-container" class="toast-container"></div>
+
+  <script src="/static/js/api.js"></script>
+  <script src="/static/js/charts.js"></script>
+  <script src="/static/js/app.js"></script>
+</body>
+</html>

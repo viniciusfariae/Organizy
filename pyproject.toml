@@ -1,0 +1,20 @@
+[project]
+name = "organizy"
+version = "1.0.0"
+description = "Organizy — Uma nova visão de planejamento financeiro pessoal (Desktop híbrido local com integração OneDrive e Star Schema para Power BI)"
+readme = "README.md"
+requires-python = ">=3.11"
+dependencies = [
+    "flask>=3.0.0",
+    "pywebview>=5.3.0",
+    "openpyxl>=3.1.5",
+]
+
+[project.optional-dependencies]
+dev = [
+    "pyinstaller>=6.10.0",
+    "pytest>=8.0.0",
+]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
